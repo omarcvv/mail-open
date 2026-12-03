@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Open mail</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 24px 16px;
+         background: #f6f7f9; color: #1d2330; text-align: center; }
+  h1 { font-size: 20px; margin: 8px 0 20px; }
+  a.btn { display: block; max-width: 420px; margin: 14px auto; padding: 18px 12px; border-radius: 12px;
+          font-size: 19px; font-weight: 600; text-decoration: none; color: #fff; }
+  #gmail { background: #c5221f; }
+  #mail { background: #1a73e8; }
+  #web { background: #5f6368; }
+  p { max-width: 420px; margin: 18px auto; font-size: 14px; color: #555; line-height: 1.5; }
+</style>
+</head>
+<body>
+<h1 id="title"></h1>
+<a class="btn" id="gmail"></a>
+<a class="btn" id="mail"></a>
+<a class="btn" id="web"></a>
+<p id="note"></p>
+<script>
+// Static page, no server, no tracking: the email text travels in the # fragment, which browsers never send.
+// Link format: #to=...&su=...&body=...&lang=ar|fr|en (all URL-encoded).
+(function () {
+  var T = {
+    ar: { dir: "rtl", title: "فتح الرسالة في تطبيق البريد", gmail: "فتح في تطبيق Gmail", mail: "تطبيق البريد",
+          web: "Gmail ويب", note: "إذا لم يُفتح التطبيق تلقائيًا، اضغط أحد الأزرار. لا يُرسَل شيء قبل أن تضغط «إرسال» بنفسك.",
+          bad: "الرابط ناقص: استعمل الرسائل المنفصلة في البوت (العنوان، الموضوع، النص)." },
+    fr: { dir: "ltr", title: "Ouvrir le message dans l'application mail", gmail: "Ouvrir dans l'application Gmail",
+          mail: "Application Mail", web: "Gmail web",
+          note: "Si l'application ne s'ouvre pas toute seule, touchez un bouton. Rien n'est envoyé avant que vous touchiez « Envoyer ».",
+          bad: "Lien incomplet : utilisez les messages séparés du bot (adresse, objet, texte)." },
+    en: { dir: "ltr", title: "Open the message in your mail app", gmail: "Open in the Gmail app", mail: "Mail app",
+          web: "Gmail web", note: "If the app does not open by itself, tap a button. Nothing is sent until you tap Send yourself.",
+          bad: "Incomplete link: use the separate messages in the bot (address, subject, text)." }
+  };
+  var p = new URLSearchParams(location.hash.replace(/^#/, ""));
+  var t = T[p.get("lang")] || T.ar;
+  document.documentElement.dir = t.dir;
+  document.documentElement.lang = T[p.get("lang")] ? p.get("lang") : "ar";
+  document.getElementById("title").textContent = t.title;
+  document.getElementById("note").textContent = t.note;
+
+  var to = (p.get("to") || "").trim(), su = p.get("su") || "", body = p.get("body") || "";
+  var e = encodeURIComponent;
+  if (!/^[^\s@<>"'\/\\?&#]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(to)) {
+    ["gmail", "mail", "web"].forEach(function (id) { document.getElementById(id).style.display = "none"; });
+    document.getElementById("note").textContent = t.bad;
+    return;
+  }
+  var crlf = body.replace(/\r?\n/g, "\r\n");
+  var links = {
+    gmail: "googlegmail:///co?to=" + e(to) + "&subject=" + e(su) + "&body=" + e(body),
+    mail: "mailto:" + to + "?subject=" + e(su) + "&body=" + e(crlf),
+    web: "https://mail.google.com/mail/?view=cm&fs=1&to=" + e(to) + "&su=" + e(su) + "&body=" + e(body)
+  };
+  ["gmail", "mail", "web"].forEach(function (id) {
+    var a = document.getElementById(id);
+    a.href = links[id];
+    a.textContent = t[id];
+    if (id === "web") { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+  });
+
+  var ua = navigator.userAgent || "";
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var android = /Android/.test(ua);
+  if (ios) { location.href = links.gmail; } else if (android) { location.href = links.mail; }
+})();
+</script>
+</body>
+</html>
